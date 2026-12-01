@@ -5,7 +5,7 @@
 #include <SDL3/SDL_surface.h>
 #include <stdlib.h>
 
-#define MAX_TEXTURES 32
+#define MAX_TEXTURES 256
 
 typedef struct
 {
@@ -15,7 +15,7 @@ typedef struct
 
 TextureTable table;
 
-Texture *registerTexture(const char *filepath, int id, int format)
+Texture *registerTexture(const char *filepath, TextureId id, int format)
 {
     Texture *texture = malloc(sizeof(*texture)); // TODO Arena
 
@@ -69,7 +69,7 @@ ARGB32 getTexturePixel(const Texture *texture, int x, int y)
     return texture->pixels[x + y*texture->width];
 }
 
-Texture *getTexture(int id)
+Texture *getTexture(TextureId id)
 {
     return table.textures[id];
 }

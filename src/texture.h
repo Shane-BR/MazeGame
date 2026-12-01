@@ -4,15 +4,25 @@
 #include "color.h"
 #include <stdbool.h>
 
+typedef uint8_t TextureId;
+
+enum
+{
+    TEX_MISSING,
+    TEX_WALL,
+    TEX_FLOOR,
+    TEX_COUNT
+};
+
 typedef struct
 {
     int width, height, channels;
     ARGB32 *pixels;
 } Texture;
 
-Texture *registerTexture(const char *filepath, int id, int format);
+Texture *registerTexture(const char *filepath, TextureId id, int format);
 void freeTexture(Texture *texture);
 ARGB32 getTexturePixel(const Texture *texture, int x, int y);
-Texture *getTexture(int id);
+Texture *getTexture(TextureId id);
 
 #endif

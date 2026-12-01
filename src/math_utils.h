@@ -32,4 +32,10 @@ static inline void vec2f_add (Vec2f a, Vec2f b, Vec2f *result)
     result->y = a.y + b.y; 
 }
 
+static inline void vec2i_add (Vec2i a, Vec2i b, Vec2i *result)
+{
+    result->x = a.x + b.x; 
+    result->y = a.y + b.y; 
+}
+
 #endif

@@ -33,7 +33,7 @@
 
 typedef struct 
 {
-    uint16_t tex_id;
+    TextureId tex_id;
     int16_t tex_x_offset;
     int16_t start_row;
     int16_t end_row;
@@ -55,7 +55,7 @@ static inline bool in_slice_row_range(const WallSlice *slice, int row)
 }
 
 static void store_wall_hit(const Window *window, const GameState *g_state, 
-    const Vec2f cam_plane, int texture_id, int column);
+    const Vec2f cam_plane, int column);
 
 static void init_tables(Window *window, const GameState *g_state, const Vec2f cam_plane);
 
@@ -63,8 +63,6 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
 {
 
     Player *player = g_state->player;
-    Texture *wall_tex = getTexture(0);
-    Texture *floor_tex = getTexture(1);
 
     init_tables(window, g_state, cam_plane);
 
@@ -104,21 +102,26 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
             ARGB32 color = 0x0;
             if (!is_empty_wall_slice(&slices[x]) && in_slice_row_range(&slices[x], y))
             {
+                Texture *wall_tex = getTexture(slices[x].tex_id);
                 int tex_y = (y - slices[x].start_row) * slices[x].tex_y_step;
                 color = getTexturePixel(wall_tex, slices[x].tex_x_offset, tex_y);
             }
             else 
             {
                 Vec2i grid_floor_pos = {(int)floor_pos.x, (int)floor_pos.y};
+                if (inMapBounds(g_state->map, grid_floor_pos))
+                {
+                    TextureId tex_id = getMapTile(g_state->map, grid_floor_pos)->texture_id;
+                    Texture *floor_tex = getTexture(tex_id);
 
+                    int tex_x = (int)(floor_tex->width * 
+                        (floor_pos.x - grid_floor_pos.x)) & (floor_tex->width - 1);
+                    int tex_y = (int)(floor_tex->height * 
+                        (floor_pos.y - grid_floor_pos.y)) & (floor_tex->height - 1);
 
-                int tex_x = (int)(floor_tex->width * 
-                    (floor_pos.x - grid_floor_pos.x)) & (floor_tex->width - 1);
-                int tex_y = (int)(floor_tex->height * 
-                    (floor_pos.y - grid_floor_pos.y)) & (floor_tex->height - 1);
-
-                color = getTexturePixel(floor_tex, tex_x, tex_y);
-                putPixel(window, color, x, window->height - y - 1);
+                    color = getTexturePixel(floor_tex, tex_x, tex_y);
+                    putPixel(window, color, x, window->height - y - 1);
+                }
             }
 
             putPixel(window, color, x, y);
@@ -129,7 +132,7 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
 }
 
 static void store_wall_hit(const Window *window, const GameState *g_state, 
-    const Vec2f cam_plane, int texture_id, int column)
+    const Vec2f cam_plane, int column)
 {
     float cam_ratio_x = 2 * (column / (float)window->width) - 1;
     Vec2i cur_map_pos = {(int)g_state->player->position.x, (int)g_state->player->position.y};
@@ -174,6 +177,7 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
         next_vert_dist = (cur_map_pos.y + 1 - g_state->player->position.y) * delta_vert_dist;
     }
 
+    TextureId tex_id;
     while (!hit)
     {
         if (next_hor_dist < next_vert_dist)
@@ -189,13 +193,18 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
             horizontal_intersection = false;
         }
 
-        if (cur_map_pos.x < 0 || cur_map_pos.x >= g_state->map_width || 
-            cur_map_pos.y < 0 || cur_map_pos.y >= g_state->map_height)
+        if (cur_map_pos.x < 0 || cur_map_pos.x >= g_state->map->width || 
+            cur_map_pos.y < 0 || cur_map_pos.y >= g_state->map->height)
         {
             break;
         }
 
-        if (getMapTile(g_state, cur_map_pos) > 0) hit = true;
+        Tile *tile = getMapTile(g_state->map, cur_map_pos);
+        if (tile->tile_type == TILE_SOLID_WALL) 
+        {
+            hit = true;
+            tex_id = tile->texture_id;
+        }
     }
 
     if (hit == false)
@@ -235,7 +244,7 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
     // How far along tile
     wall_x -= floor(wall_x);
 
-    Texture *tex = getTexture(texture_id);
+    Texture *tex = getTexture(tex_id);
 
     int16_t texture_xoffset = (int16_t)(wall_x * tex->width);
     
@@ -252,7 +261,7 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
     float step_y = ((float)tex->height-1)/(line_height);
     WallSlice slice =
     {
-        .tex_id = texture_id,
+        .tex_id = tex_id,
         .tex_x_offset = texture_xoffset,
         .tex_y_step = step_y,
         .start_row = draw_start,
@@ -279,7 +288,7 @@ static void init_tables(Window *window, const GameState *g_state, const Vec2f ca
 
     for (int x = 0; x < window->width; x++) 
     {
-        store_wall_hit(window, g_state, cam_plane, 0, x);
+        store_wall_hit(window, g_state, cam_plane, x);
     }  
 
     if (floor_distances == NULL)
