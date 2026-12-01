@@ -5,32 +5,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-
-/*
-    TODO: Try this
-    Instead of floor or ceiling casting first and then raycasting for walls:
-
-    1. Run the wall raycaster, and write an array with information about each wall slice:
-        a. Each element should store (index is column):
-            1. Texture id       (16 bits)
-            2. Texure x offset  (16 bits)
-            3. Start Row        (16 bits)
-            4. End row          (16 bits)
-        b. 
-
-    2. Run floorcasting:
-        a. When writing pixel buffer,
-            if withen range specified for current column wall slice.
-                draw pixel sampled from given id for wall slice
-            else
-                draw floor/ceiling pixel
-
-    Any reason we can't put the raycasting logic into the floorcasting loop
-    Don't need blitting with this setup, just write directly to window surface.
-*/
-
-// TODO Handle textures better, ya bum
-
 typedef struct 
 {
     TextureId tex_id;
