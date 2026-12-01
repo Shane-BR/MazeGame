@@ -52,10 +52,8 @@ int main(void)
 
     stop = false;
 
-    box_tex = registerTexture("/home/shane/Documents/repos/MazeGame/res/bricksx64.png", 
-        TEX_WALL, SDL_PIXELFORMAT_ARGB8888);
-    floor_tex = registerTexture("/home/shane/Documents/repos/MazeGame/res/stein2.png", 
-        TEX_FLOOR, SDL_PIXELFORMAT_ARGB8888);
+    box_tex = registerTexture("../res/textures/brick_gray_0.png", TEX_WALL, SDL_PIXELFORMAT_ARGB8888);
+    floor_tex = registerTexture("../res/textures/crystal_floor_0.png", TEX_FLOOR, SDL_PIXELFORMAT_ARGB8888);
 
     while (!stop)
     {
