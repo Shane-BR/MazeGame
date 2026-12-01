@@ -8,10 +8,9 @@ typedef uint8_t TextureId;
 
 enum
 {
-    TEX_MISSING,
-    TEX_WALL,
-    TEX_FLOOR,
-    TEX_COUNT
+    TEX_ID_WALL,
+    TEX_ID_FLOOR,
+    TEX_ID_COUNT
 };
 
 typedef struct
@@ -20,9 +19,10 @@ typedef struct
     ARGB32 *pixels;
 } Texture;
 
-Texture *registerTexture(const char *filepath, TextureId id, int format);
-void freeTexture(Texture *texture);
-ARGB32 getTexturePixel(const Texture *texture, int x, int y);
+Texture *createTexture(const char *filepath, TextureId id, int format);
+void freeTextureTable(void);
+ARGB32 getTexturePixel(TextureId id, int x, int y);
+void getTextureDimensions(TextureId id, int *width, int *height);
 Texture *getTexture(TextureId id);
 
 #endif

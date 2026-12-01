@@ -102,9 +102,8 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
             ARGB32 color = 0x0;
             if (!is_empty_wall_slice(&slices[x]) && in_slice_row_range(&slices[x], y))
             {
-                Texture *wall_tex = getTexture(slices[x].tex_id);
                 int tex_y = (y - slices[x].start_row) * slices[x].tex_y_step;
-                color = getTexturePixel(wall_tex, slices[x].tex_x_offset, tex_y);
+                color = getTexturePixel(slices[x].tex_id, slices[x].tex_x_offset, tex_y);
             }
             else 
             {
@@ -112,14 +111,15 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
                 if (inMapBounds(g_state->map, grid_floor_pos))
                 {
                     TextureId tex_id = getMapTile(g_state->map, grid_floor_pos)->texture_id;
-                    Texture *floor_tex = getTexture(tex_id);
+                    int floor_tex_width, floor_tex_height;
+                    getTextureDimensions(tex_id, &floor_tex_width, &floor_tex_height);
 
-                    int tex_x = (int)(floor_tex->width * 
-                        (floor_pos.x - grid_floor_pos.x)) & (floor_tex->width - 1);
-                    int tex_y = (int)(floor_tex->height * 
-                        (floor_pos.y - grid_floor_pos.y)) & (floor_tex->height - 1);
+                    int tex_x = (int)(floor_tex_width * 
+                        (floor_pos.x - grid_floor_pos.x)) & (floor_tex_width - 1);
+                    int tex_y = (int)(floor_tex_height * 
+                        (floor_pos.y - grid_floor_pos.y)) & (floor_tex_height - 1);
 
-                    color = getTexturePixel(floor_tex, tex_x, tex_y);
+                    color = getTexturePixel(tex_id, tex_x, tex_y);
                     putPixel(window, color, x, window->height - y - 1);
                 }
             }
@@ -244,21 +244,22 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
     // How far along tile
     wall_x -= floor(wall_x);
 
-    Texture *tex = getTexture(tex_id);
+    int tex_width, tex_height;
+    getTextureDimensions(tex_id, &tex_width, &tex_height);
 
-    int16_t texture_xoffset = (int16_t)(wall_x * tex->width);
+    int16_t texture_xoffset = (int16_t)(wall_x * tex_width);
     
     if (horizontal_intersection && ray_dir.x > 0) 
     {
-        texture_xoffset = tex->width - texture_xoffset - 1;
+        texture_xoffset = tex_width - texture_xoffset - 1;
     }
     if (!horizontal_intersection && ray_dir.y < 0) 
     {
-        texture_xoffset = tex->width - texture_xoffset - 1;
+        texture_xoffset = tex_width - texture_xoffset - 1;
     }
 
     // Make entry
-    float step_y = ((float)tex->height-1)/(line_height);
+    float step_y = ((float)tex_height-1)/(line_height);
     WallSlice slice =
     {
         .tex_id = tex_id,

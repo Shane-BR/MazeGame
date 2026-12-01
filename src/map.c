@@ -34,10 +34,10 @@ Map *generateNewMap(int width, int height)
     {
         Tile *t = &map->tiles[i];
         t->tile_type = TILE_SOLID_WALL;
-        t->texture_id = TEX_WALL; // FIXME prob don't set this here
+        t->texture_id = TEX_ID_WALL; // FIXME prob don't set this here
     }
 
-    srand((unsigned)time(NULL)); // TODO move this to a file that handles random stuff
+    srand(0); // TODO move this to a file that handles random stuff
     Vec2i origin = { map->width / 2, map->height / 2 };
     
 
@@ -103,7 +103,7 @@ static void generateMaze(Map *map, Vec2i from)
         if (num_neighbor_floors < 2)
         {
             tile->tile_type = TILE_FLOOR;
-            tile->texture_id = TEX_FLOOR;
+            tile->texture_id = TEX_ID_FLOOR;
 
             // Add neighbors to list
             for (int i = 0; i < num_neighbor_walls; i++)

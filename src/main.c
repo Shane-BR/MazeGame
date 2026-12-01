@@ -23,8 +23,6 @@ bool stop;
 
 // TODO MOVE!
 GameState *game_state;
-Texture *box_tex;
-Texture *floor_tex;
 
 Vec2f camera_plane;
 
@@ -52,16 +50,15 @@ int main(void)
 
     stop = false;
 
-    box_tex = registerTexture("../res/textures/brick_gray_0.png", TEX_WALL, SDL_PIXELFORMAT_ARGB8888);
-    floor_tex = registerTexture("../res/textures/crystal_floor_0.png", TEX_FLOOR, SDL_PIXELFORMAT_ARGB8888);
+    createTexture("../res/textures/brick_gray_0.png", TEX_ID_WALL, SDL_PIXELFORMAT_ARGB8888);
+    createTexture("../res/textures/crystal_floor_0.png", TEX_ID_FLOOR, SDL_PIXELFORMAT_ARGB8888);
 
     while (!stop)
     {
         gameLoop();
     }
 
-    freeTexture(box_tex);
-    freeTexture(floor_tex);
+    freeTextureTable();
     freeWindow(window);
     freeGameState(game_state);
     SDL_Quit();
