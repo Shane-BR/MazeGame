@@ -39,8 +39,19 @@ int main(void)
         return 1;
     }
 
-    window = createWindow(1920, 1080, "Maze Game");
+    window = createWindow(1280, 720, "Maze Game");
     game_state = initGame(MAP_WIDTH, MAP_HEIGHT);
+
+    /* 
+        Camera plane: a segment perpendicular to player direction.
+        
+            tan(fov/2) = opp / adj
+        =>  tan(fov/2) = (cam_width/2) / |player_dir|
+        =>  cam_width  = 2 * tan(fov/2) * |player_dir|
+        
+        |player_dir| = 1 (unit vector), so cam_width = 2 * tan(fov/2).
+        Direction: (dir.y, -dir.x) is dir rotated 90deg.
+    */
 
     camera_plane.x = game_state->player->direction.y;
     camera_plane.y = -game_state->player->direction.x;
@@ -52,6 +63,8 @@ int main(void)
 
     createTexture("../res/textures/brick_gray_0.png", TEX_ID_WALL, SDL_PIXELFORMAT_ARGB8888);
     createTexture("../res/textures/crystal_floor_0.png", TEX_ID_FLOOR, SDL_PIXELFORMAT_ARGB8888);
+    createTexture("../res/textures/sky1.png", TEX_ID_SKY, SDL_PIXELFORMAT_ARGB8888);
+
 
     while (!stop)
     {

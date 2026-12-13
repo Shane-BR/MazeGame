@@ -10,6 +10,7 @@ enum
 {
     TEX_ID_WALL,
     TEX_ID_FLOOR,
+    TEX_ID_SKY,
     TEX_ID_COUNT
 };
 

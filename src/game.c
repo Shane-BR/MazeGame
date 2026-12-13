@@ -41,10 +41,9 @@ static Player *initPlayer(void)
         return NULL;
     }
 
-    player->height = 32;
     player->direction.x = 1;
     player->direction.y = 0;
-    player->fov_deg = 60.0f;
+    player->fov_deg = 60;
     player->position.x = 2;
     player->position.y = 2;
     player->movement_speed = 0.01f;

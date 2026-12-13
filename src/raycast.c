@@ -38,6 +38,16 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
 
     Player *player = g_state->player;
 
+    int sky_width, sky_height;
+    int horizon = window->height / 2;
+    float player_angle = atan2(player->direction.y, player->direction.x);
+    if (player_angle < 0) player_angle += 2*PI;
+    float player_angle_ratio = player_angle / (2*PI);
+    float player_fov_ratio = player->fov_deg / 360.0f;
+
+
+    getTextureDimensions(TEX_ID_SKY, &sky_width, &sky_height);
+
     init_tables(window, g_state, cam_plane);
 
     Vec2f leftmost_ray = 
@@ -56,6 +66,7 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
     {
         // Floorcast
         float floor_distance = floor_distances[y];
+        bool draw_skybox = y < horizon;
 
         Vec2f floor_step = 
         {
@@ -79,6 +90,21 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
                 int tex_y = (y - slices[x].start_row) * slices[x].tex_y_step;
                 color = getTexturePixel(slices[x].tex_id, slices[x].tex_x_offset, tex_y);
             }
+            else if (draw_skybox)
+            {
+                // FIXME Magic number
+                float scaled_x = ((float)x/window->width) * player_fov_ratio * 2;
+                float u = scaled_x - player_angle_ratio;
+
+                int tex_x = (sky_width-1) * u;
+                
+                if (tex_x < 0) tex_x = tex_x + sky_width;
+                if (tex_x >= sky_width) tex_x = tex_x - sky_width;
+
+                int tex_y = (sky_height-1) * ((float)y/window->height);
+
+                color = getTexturePixel(TEX_ID_SKY, tex_x, tex_y);
+            }
             else 
             {
                 Vec2i grid_floor_pos = {(int)floor_pos.x, (int)floor_pos.y};
@@ -94,7 +120,6 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
                         (floor_pos.y - grid_floor_pos.y)) & (floor_tex_height - 1);
 
                     color = getTexturePixel(tex_id, tex_x, tex_y);
-                    putPixel(window, color, x, window->height - y - 1);
                 }
             }
 
@@ -203,7 +228,6 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
     int16_t draw_start = window_centre - (line_height / 2);
     int16_t draw_end = window_centre + (line_height / 2);
 
-    // Draw it
     float wall_x;
 
     if (!horizontal_intersection)

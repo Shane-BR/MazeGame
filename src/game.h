@@ -4,8 +4,6 @@
 #include "map.h"
 #include "player.h"
 
-#define TILE_SIZE 32
-
 typedef struct 
 {
     Map *map;
