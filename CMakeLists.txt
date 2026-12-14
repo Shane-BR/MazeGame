@@ -23,6 +23,7 @@ PRIVATE
     src/raycast.c
     src/game.c
     src/map.c
+    src/player.c
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic -Wshadow)

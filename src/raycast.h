@@ -4,6 +4,6 @@
 #include "game.h"
 #include "window.h"
 
-void run_raycaster(Window *window, const GameState *g_state, Vec2f camera_plane);
+void run_raycaster(Window *window, const GameState *g_state);
 
 #endif

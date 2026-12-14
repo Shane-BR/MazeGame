@@ -31,17 +31,21 @@ static inline bool in_slice_row_range(const WallSlice *slice, int row)
 static void store_wall_hit(const Window *window, const GameState *g_state, 
     const Vec2f cam_plane, int column);
 
+static ARGB32 calcSkyPixel(Window *window, float player_fov_ratio, float player_angle_ratio,
+    int x, int y, int sky_texture_width, int sky_texture_height);
+
+static ARGB32 calcFloorPixel(TextureId tex_id, Vec2f floor_pos, Vec2i grid_floor_pos);
 static void init_tables(Window *window, const GameState *g_state, const Vec2f cam_plane);
 
-void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_plane)
+void run_raycaster(Window *window, const GameState *g_state)
 {
 
     Player *player = g_state->player;
+    Vec2f cam_plane = computeCameraPlane(player);
 
     int sky_width, sky_height;
     int horizon = window->height / 2;
-    float player_angle = atan2(player->direction.y, player->direction.x);
-    if (player_angle < 0) player_angle += 2*PI;
+    float player_angle = computePlayerAngleRadians(player);
     float player_angle_ratio = player_angle / (2*PI);
     float player_fov_ratio = player->fov_deg / 360.0f;
 
@@ -92,18 +96,7 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
             }
             else if (draw_skybox)
             {
-                // FIXME Magic number
-                float scaled_x = ((float)x/window->width) * player_fov_ratio * 2;
-                float u = scaled_x - player_angle_ratio;
-
-                int tex_x = (sky_width-1) * u;
-                
-                if (tex_x < 0) tex_x = tex_x + sky_width;
-                if (tex_x >= sky_width) tex_x = tex_x - sky_width;
-
-                int tex_y = (sky_height-1) * ((float)y/window->height);
-
-                color = getTexturePixel(TEX_ID_SKY, tex_x, tex_y);
+                color = calcSkyPixel(window, player_fov_ratio, player_angle_ratio, x, y, sky_width, sky_height);
             }
             else 
             {
@@ -111,15 +104,7 @@ void run_raycaster(Window *window, const GameState *g_state, const Vec2f cam_pla
                 if (inMapBounds(g_state->map, grid_floor_pos))
                 {
                     TextureId tex_id = getMapTile(g_state->map, grid_floor_pos)->texture_id;
-                    int floor_tex_width, floor_tex_height;
-                    getTextureDimensions(tex_id, &floor_tex_width, &floor_tex_height);
-
-                    int tex_x = (int)(floor_tex_width * 
-                        (floor_pos.x - grid_floor_pos.x)) & (floor_tex_width - 1);
-                    int tex_y = (int)(floor_tex_height * 
-                        (floor_pos.y - grid_floor_pos.y)) & (floor_tex_height - 1);
-
-                    color = getTexturePixel(tex_id, tex_x, tex_y);
+                    color = calcFloorPixel(tex_id, floor_pos, grid_floor_pos);
                 }
             }
 
@@ -269,6 +254,40 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
 
     slices[column] = slice;
 
+}
+
+static ARGB32 calcSkyPixel(Window *window, float player_fov_ratio, float player_angle_ratio,
+    int x, int y, int sky_texture_width, int sky_texture_height)
+{
+    // FIXME Magic number
+    ARGB32 color;
+    float scaled_x = ((float)x/window->width) * player_fov_ratio * 2;
+    float u = scaled_x - player_angle_ratio;
+
+    int tex_x = (sky_texture_width-1) * u;
+    
+    if (tex_x < 0) tex_x = tex_x + sky_texture_width;
+    if (tex_x >= sky_texture_width) tex_x = tex_x - sky_texture_width;
+
+    int tex_y = (sky_texture_height-1) * ((float)y/window->height);
+
+    color = getTexturePixel(TEX_ID_SKY, tex_x, tex_y);
+    return color;
+}
+
+static ARGB32 calcFloorPixel(TextureId tex_id, Vec2f floor_pos, Vec2i grid_floor_pos)
+{
+    ARGB32 color;
+    int floor_tex_width, floor_tex_height;
+    getTextureDimensions(tex_id, &floor_tex_width, &floor_tex_height);
+
+    int tex_x = (int)(floor_tex_width * 
+        (floor_pos.x - grid_floor_pos.x)) & (floor_tex_width - 1);
+    int tex_y = (int)(floor_tex_height * 
+        (floor_pos.y - grid_floor_pos.y)) & (floor_tex_height - 1);
+
+    color = getTexturePixel(tex_id, tex_x, tex_y);
+    return color;
 }
 
 static void init_tables(Window *window, const GameState *g_state, const Vec2f cam_plane)

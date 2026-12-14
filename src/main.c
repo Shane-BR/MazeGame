@@ -24,8 +24,6 @@ bool stop;
 // TODO MOVE!
 GameState *game_state;
 
-Vec2f camera_plane;
-
 void gameLoop(void);
 void renderLoop(void);
 
@@ -41,23 +39,6 @@ int main(void)
 
     window = createWindow(1280, 720, "Maze Game");
     game_state = initGame(MAP_WIDTH, MAP_HEIGHT);
-
-    /* 
-        Camera plane: a segment perpendicular to player direction.
-        
-            tan(fov/2) = opp / adj
-        =>  tan(fov/2) = (cam_width/2) / |player_dir|
-        =>  cam_width  = 2 * tan(fov/2) * |player_dir|
-        
-        |player_dir| = 1 (unit vector), so cam_width = 2 * tan(fov/2).
-        Direction: (dir.y, -dir.x) is dir rotated 90deg.
-    */
-
-    camera_plane.x = game_state->player->direction.y;
-    camera_plane.y = -game_state->player->direction.x;
-
-    float fov_tan = tan(RAD(game_state->player->fov_deg / 2.0f));
-    vec2f_scale(&camera_plane, 2*fov_tan);
 
     stop = false;
 
@@ -81,7 +62,7 @@ int main(void)
 void renderLoop(void)
 {
 
-    run_raycaster(window, game_state, camera_plane);
+    run_raycaster(window, game_state);
 
     updateWindow(window);
 }
@@ -108,15 +89,10 @@ void gameLoop(void)
         {
             float dir_x = player->direction.x;
             float dir_y = player->direction.y;
-            float rad = -RAD(e.motion.xrel) * 0.2f;
+            float rad = -DEG2RAD(e.motion.xrel) * 0.2f;
 
             player->direction.x = dir_x * cos(rad) - dir_y * sin(rad);
             player->direction.y = dir_x * sin(rad) + dir_y * cos(rad);
-
-            camera_plane.x = player->direction.y;
-            camera_plane.y = -player->direction.x;
-            float fov_tan = tan(RAD(player->fov_deg / 2.0f));
-            vec2f_scale(&camera_plane, 2*fov_tan);
         }
     }
 

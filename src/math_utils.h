@@ -2,7 +2,8 @@
 #define MG_MATH_UTILS_H
 
 #define PI 3.14159265358979323846
-#define RAD(x) ((x)*(PI/180.0))
+#define DEG2RAD(x) ((x)*(PI/180.0))
+#define RAD2DEG(x) ((x)*(180.0/PI))
 
 typedef struct 
 {

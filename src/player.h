@@ -6,10 +6,14 @@
 
 typedef struct 
 {
-    uint8_t fov_deg;
+    float fov_deg;
     float movement_speed;
     Vec2f position, direction;
 }
 Player;
+
+Vec2f computeCameraPlane(Player *player);
+float computePlayerAngleRadians(Player *player);
+float computePlayerAngleDegrees(Player *player);
 
 #endif
