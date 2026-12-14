@@ -12,7 +12,6 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_timer.h>
-#include <math.h>
 
 #define MAP_WIDTH 16
 #define MAP_HEIGHT 16
@@ -21,8 +20,11 @@
 Window *window;
 bool stop;
 
+float delta_time;
+
 // TODO MOVE!
 GameState *game_state;
+Action bindings[SDL_SCANCODE_COUNT];
 
 void gameLoop(void);
 void renderLoop(void);
@@ -41,11 +43,16 @@ int main(void)
     game_state = initGame(MAP_WIDTH, MAP_HEIGHT);
 
     stop = false;
+    delta_time = 0;
 
     createTexture("../res/textures/brick_gray_0.png", TEX_ID_WALL, SDL_PIXELFORMAT_ARGB8888);
     createTexture("../res/textures/crystal_floor_0.png", TEX_ID_FLOOR, SDL_PIXELFORMAT_ARGB8888);
     createTexture("../res/textures/sky1.png", TEX_ID_SKY, SDL_PIXELFORMAT_ARGB8888);
 
+    bindings[SDL_SCANCODE_W] = ACTION_MOVE_FORWARD;
+    bindings[SDL_SCANCODE_S] = ACTION_MOVE_BACKWARD;
+    bindings[SDL_SCANCODE_A] = ACTION_MOVE_LEFT;
+    bindings[SDL_SCANCODE_D] = ACTION_MOVE_RIGHT;
 
     while (!stop)
     {
@@ -69,8 +76,15 @@ void renderLoop(void)
 
 void gameLoop(void)
 {
+    static uint64_t last_ticks = 0;
+
+    uint64_t now = SDL_GetTicks();
     SDL_Event e;
     Player *player = game_state->player;
+
+    delta_time = (now - last_ticks) / 1000.0f;
+    last_ticks = now;
+
     while (SDL_PollEvent(&e))
     {
         if (e.type == SDL_EVENT_QUIT)
@@ -79,64 +93,24 @@ void gameLoop(void)
             return;
         }
 
-        if ((e.type == SDL_EVENT_KEY_DOWN) && (e.key.key == SDLK_ESCAPE)) 
+        if (e.type == SDL_EVENT_KEY_DOWN) 
         {
-            stop = true;
-            return;
+            updatePlayerActionFlags(player, bindings[e.key.scancode], true);
+        }
+
+        if (e.type == SDL_EVENT_KEY_UP) 
+        {
+            updatePlayerActionFlags(player, bindings[e.key.scancode], false);
         }
 
         if (e.type == SDL_EVENT_MOUSE_MOTION)
         {
-            float dir_x = player->direction.x;
-            float dir_y = player->direction.y;
-            float rad = -DEG2RAD(e.motion.xrel) * 0.2f;
-
-            player->direction.x = dir_x * cos(rad) - dir_y * sin(rad);
-            player->direction.y = dir_x * sin(rad) + dir_y * cos(rad);
+            rotatePlayer(player, e.motion.xrel);
         }
     }
 
-
-    // Keyboard
-    const bool *key_states = SDL_GetKeyboardState(NULL);
-
-    // TODO collisions
-    if (key_states[SDL_SCANCODE_W])
-    {
-        player->position.x += player->direction.x * player->movement_speed;
-        player->position.y += player->direction.y * player->movement_speed;
-    }
-    
-    if (key_states[SDL_SCANCODE_S])
-    {
-        player->position.x -= player->direction.x * player->movement_speed;
-        player->position.y -= player->direction.y * player->movement_speed;
-    }
-
-    Vec2f left_dir = {-player->direction.y, player->direction.x};
-    if (key_states[SDL_SCANCODE_A])
-    {
-        player->position.x += left_dir.x * player->movement_speed;
-        player->position.y += left_dir.y * player->movement_speed;
-    }
-
-    if (key_states[SDL_SCANCODE_D])
-    {
-        player->position.x -= left_dir.x * player->movement_speed;
-        player->position.y -= left_dir.y * player->movement_speed;
-    }
+    updatePlayer(player, delta_time);
 
     // Render
     renderLoop();
-
-    static uint64_t last_ticks = 0;
-    static int frames = 0;
-    frames++;
-    uint64_t now = SDL_GetTicks();
-    if (now - last_ticks >= 1000)
-    {
-        SDL_Log("Maze Game - %d FPS", frames);
-        frames = 0;
-        last_ticks = now;
-    }
 }

@@ -41,11 +41,11 @@ void run_raycaster(Window *window, const GameState *g_state)
 {
 
     Player *player = g_state->player;
-    Vec2f cam_plane = computeCameraPlane(player);
+    Vec2f cam_plane = calcCameraPlane(player);
 
     int sky_width, sky_height;
     int horizon = window->height / 2;
-    float player_angle = computePlayerAngleRadians(player);
+    float player_angle = calcPlayerAngleRadians(player);
     float player_angle_ratio = player_angle / (2*PI);
     float player_fov_ratio = player->fov_deg / 360.0f;
 

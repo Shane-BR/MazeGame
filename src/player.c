@@ -1,6 +1,30 @@
 #include "player.h"
+#include <SDL3/SDL_log.h>
 #include <math.h>
+#include <stdlib.h>
 
+// TODO some of these should be configurable
+Player *createPlayer(void)
+{
+    Player *player = malloc(sizeof(*player)); // TODO Arena
+    if (player == NULL)
+    {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 
+            "initGame: Failed to allocate memory for player.");
+
+        return NULL;
+    }
+
+    player->direction.x = 1;
+    player->direction.y = 0;
+    player->fov_deg = 60;
+    player->position.x = 2;
+    player->position.y = 2;
+    player->movement_speed = 1.0f;
+    player->action_flags = 0;
+
+    return player;
+}
 
 /* 
     Camera plane: a segment perpendicular to player direction.
@@ -12,7 +36,7 @@
     |player_dir| = 1 (unit vector), so cam_width = 2 * tan(fov/2).
     Direction: (dir.y, -dir.x) is dir rotated 90deg.
 */
-Vec2f computeCameraPlane(Player *player)
+Vec2f calcCameraPlane(const Player *player)
 {
     Vec2f camera_plane;
     camera_plane.x = player->direction.y;
@@ -24,14 +48,63 @@ Vec2f computeCameraPlane(Player *player)
     return camera_plane;
 }
 
-float computePlayerAngleRadians(Player *player)
+float calcPlayerAngleRadians(const Player *player)
 {
     float player_angle = atan2(player->direction.y, player->direction.x);
     if (player_angle < 0) player_angle += 2*PI;
     return player_angle;
 }
 
-float computePlayerAngleDegress(Player *player)
+float computePlayerAngleDegress(const Player *player)
 {
-    return RAD2DEG(computePlayerAngleRadians(player));
+    return RAD2DEG(calcPlayerAngleRadians(player));
+}
+
+void updatePlayerActionFlags(Player *player, Action action, bool state)
+{
+    if (state)
+        player->action_flags |= action;
+    else
+        player->action_flags &= ~action;
+}
+
+void rotatePlayer(Player *player, float delta_yaw)
+{
+    float dir_x = player->direction.x;
+    float dir_y = player->direction.y;
+    float rad = -DEG2RAD(delta_yaw) * 0.2f; // TODO Replace with player settings
+
+    player->direction.x = dir_x * cos(rad) - dir_y * sin(rad);
+    player->direction.y = dir_x * sin(rad) + dir_y * cos(rad);
+}
+
+void updatePlayer(Player *player, float delta_time)
+{
+    ActionFlags flags = player->action_flags;
+    Vec2f left_dir = {-player->direction.y, player->direction.x};
+    float velocity = player->movement_speed * delta_time;
+
+    if (flags & ACTION_MOVE_FORWARD)
+    {
+        player->position.x += player->direction.x * velocity;
+        player->position.y += player->direction.y * velocity;
+    }
+
+    if (flags & ACTION_MOVE_BACKWARD)
+    {
+        player->position.x -= player->direction.x * velocity;
+        player->position.y -= player->direction.y * velocity;
+    }
+
+    if (flags & ACTION_MOVE_LEFT)
+    {
+        player->position.x += left_dir.x * velocity;
+        player->position.y += left_dir.y * velocity;
+    }
+
+    if (flags & ACTION_MOVE_RIGHT)
+    {
+        player->position.x -= left_dir.x * velocity;
+        player->position.y -= left_dir.y * velocity;
+    }
 }
