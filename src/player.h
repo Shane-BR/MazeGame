@@ -14,6 +14,7 @@ typedef enum
     ACTION_MOVE_BACKWARD    = 1 << 1,
     ACTION_MOVE_LEFT        = 1 << 2,
     ACTION_MOVE_RIGHT       = 1 << 3,
+    ACTION_SPRINT       = 1 << 4,
 } Action;
 
 typedef struct 

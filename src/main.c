@@ -26,8 +26,8 @@ float delta_time;
 GameState *game_state;
 Action bindings[SDL_SCANCODE_COUNT];
 
-void gameLoop(void);
-void renderLoop(void);
+void gameLogic(void);
+void render(void);
 
 int main(void)
 {
@@ -53,10 +53,12 @@ int main(void)
     bindings[SDL_SCANCODE_S] = ACTION_MOVE_BACKWARD;
     bindings[SDL_SCANCODE_A] = ACTION_MOVE_LEFT;
     bindings[SDL_SCANCODE_D] = ACTION_MOVE_RIGHT;
+    bindings[SDL_SCANCODE_LSHIFT] = ACTION_SPRINT;
 
     while (!stop)
     {
-        gameLoop();
+        gameLogic();
+        render();
     }
 
     freeTextureTable();
@@ -66,7 +68,7 @@ int main(void)
     return 0;
 }
 
-void renderLoop(void)
+void render(void)
 {
 
     run_raycaster(window, game_state);
@@ -74,7 +76,7 @@ void renderLoop(void)
     updateWindow(window);
 }
 
-void gameLoop(void)
+void gameLogic(void)
 {
     static uint64_t last_ticks = 0;
 
@@ -110,7 +112,4 @@ void gameLoop(void)
     }
 
     updatePlayer(player, delta_time);
-
-    // Render
-    renderLoop();
 }

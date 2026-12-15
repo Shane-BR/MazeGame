@@ -3,6 +3,8 @@
 #include <math.h>
 #include <stdlib.h>
 
+static void updatePlayerMovement(Player *player, float delta_time);
+
 // TODO some of these should be configurable
 Player *createPlayer(void)
 {
@@ -80,9 +82,19 @@ void rotatePlayer(Player *player, float delta_yaw)
 
 void updatePlayer(Player *player, float delta_time)
 {
+    updatePlayerMovement(player, delta_time);
+}
+
+static void updatePlayerMovement(Player *player, float delta_time)
+{
     ActionFlags flags = player->action_flags;
     Vec2f left_dir = {-player->direction.y, player->direction.x};
     float velocity = player->movement_speed * delta_time;
+
+    if (flags & ACTION_SPRINT)
+    {
+        velocity *= 2.5f;
+    }
 
     if (flags & ACTION_MOVE_FORWARD)
     {
