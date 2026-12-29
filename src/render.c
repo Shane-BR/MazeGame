@@ -1,4 +1,4 @@
-#include "raycast.h"
+#include "render.h"
 #include "texture.h"
 
 #include <SDL3/SDL_log.h>
@@ -8,24 +8,24 @@
 typedef struct 
 {
     TextureId tex_id;
+
     int16_t tex_x_offset;
     int16_t start_row;
     int16_t end_row;
+
     float tex_y_step;
+    float perp_distance;
 } WallSlice;
 
-static const WallSlice EMPTY_SLICE = { .start_row = 0, .end_row = 0};
+static const WallSlice EMPTY_SLICE = { .start_row = 0, .end_row = 0, .perp_distance = INFINITY};
 static WallSlice *slices = NULL;
 static float *floor_distances = NULL;
+static float entity_distances[MAX_ENTITIES];
+static int entity_order[MAX_ENTITIES];
 
 static inline bool is_empty_wall_slice(const WallSlice *slice)
 {
     return slice->end_row == slice->start_row;
-}
-
-static inline bool in_slice_row_range(const WallSlice *slice, int row)
-{
-    return row >= slice->start_row && row <= slice->end_row;
 }
 
 static void store_wall_hit(const Window *window, const GameState *g_state, 
@@ -35,9 +35,10 @@ static ARGB32 calcSkyPixel(Window *window, float player_fov_ratio, float player_
     int x, int y, int sky_texture_width, int sky_texture_height);
 
 static ARGB32 calcFloorPixel(TextureId tex_id, Vec2f floor_pos, Vec2i grid_floor_pos);
-static void init_tables(Window *window, const GameState *g_state, const Vec2f cam_plane);
+static void init_tables(const Window *window, const GameState *g_state, Vec2f cam_plane);
+static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_plane);
 
-void run_raycaster(Window *window, const GameState *g_state)
+void draw_frame(Window *window, const GameState *g_state)
 {
 
     Player *player = g_state->player;
@@ -89,7 +90,8 @@ void run_raycaster(Window *window, const GameState *g_state)
             // Draw pixels
             // If column has wall slice AND within range of wall slice
             ARGB32 color = 0x0;
-            if (!is_empty_wall_slice(&slices[x]) && in_slice_row_range(&slices[x], y))
+            if (!is_empty_wall_slice(&slices[x]) && 
+                in_closed_interval(slices[x].start_row, slices[x].end_row, y))
             {
                 int tex_y = (y - slices[x].start_row) * slices[x].tex_y_step;
                 color = getTexturePixel(slices[x].tex_id, slices[x].tex_x_offset, tex_y);
@@ -113,6 +115,8 @@ void run_raycaster(Window *window, const GameState *g_state)
             floor_pos.y += floor_step.y;
         }
     }
+
+    draw_entities(window, g_state, cam_plane);
 }
 
 static void store_wall_hit(const Window *window, const GameState *g_state, 
@@ -249,7 +253,8 @@ static void store_wall_hit(const Window *window, const GameState *g_state,
         .tex_x_offset = texture_xoffset,
         .tex_y_step = step_y,
         .start_row = draw_start,
-        .end_row = draw_end
+        .end_row = draw_end,
+        .perp_distance = perp_wall_dist
     };
 
     slices[column] = slice;
@@ -290,7 +295,7 @@ static ARGB32 calcFloorPixel(TextureId tex_id, Vec2f floor_pos, Vec2i grid_floor
     return color;
 }
 
-static void init_tables(Window *window, const GameState *g_state, const Vec2f cam_plane)
+static void init_tables(const Window *window, const GameState *g_state, const Vec2f cam_plane)
 {
     if (slices == NULL)
     {
@@ -299,7 +304,7 @@ static void init_tables(Window *window, const GameState *g_state, const Vec2f ca
         if (slices == NULL)
         {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, \
-                "run_raycaster: Failed to allocate memory for wall slices tables");
+                "%s: Failed to allocate memory for wall slices tables", __func__);
             return;
         }
     }
@@ -316,7 +321,7 @@ static void init_tables(Window *window, const GameState *g_state, const Vec2f ca
         if (slices == NULL)
         {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, \
-                "run_raycaster: Failed to allocate memory for floor distances table");
+                "%s: Failed to allocate memory for floor distances table", __func__);
             return;
         }
 
@@ -329,5 +334,115 @@ static void init_tables(Window *window, const GameState *g_state, const Vec2f ca
 
             floor_distances[y] = floor_distance;
         }
-    }  
+    } 
+}
+
+static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_plane)
+{
+    Vec2f player_dir = g_state->player->direction;
+    Vec2f player_pos = g_state->player->position;
+
+    for (int i = 0; i < g_state->entities_count; i++)
+    {
+        Vec2f diff = vec2f_subtract(player_pos, g_state->entities[i].position);
+        
+        entity_distances[i] = vec2f_length_squared(diff);
+
+        // Init order
+        entity_order[i] = i;
+    }
+
+    // Sort entity order by distance to player
+    for (int i = 0; i < g_state->entities_count-1; i++)
+    {
+        bool swapped = false;
+        for (int j = 0; j < g_state->entities_count-i-1; j++)
+        {
+            int k = entity_order[j];
+            if (entity_distances[k] < entity_distances[k+1])
+            {
+                entity_order[j] = entity_order[j+1];
+                entity_order[j+1] = k;
+                swapped = true;
+            }
+        }
+
+        if (!swapped) break;
+    }
+
+    for (int i = 0; i < g_state->entities_count; i++)
+    {
+        // Get projected transform of sprites
+        Vec2f sprite_pos_rel = vec2f_subtract(g_state->entities[i].position, player_pos);
+        float inv_det = 1.0f / 
+            (cam_plane.x * player_dir.y - player_dir.x * cam_plane.y);
+        
+        Vec2f sprite_transform = 
+        {
+            inv_det * (player_dir.y * sprite_pos_rel.x - player_dir.x * sprite_pos_rel.y),
+            inv_det * (-cam_plane.y * sprite_pos_rel.x + cam_plane.x * sprite_pos_rel.y)
+        };
+
+        int sprite_screen_x = (int)((window->width / 2.0f) * (1 + sprite_transform.x / sprite_transform.y));
+        int sprite_screen_width = abs((int)(window->height / sprite_transform.y));
+        int sprite_screen_height = abs((int)(window->height / sprite_transform.y));
+        int half_sprite_width = sprite_screen_width / 2;
+        int half_sprite_height = sprite_screen_height / 2;
+
+        Vec2i draw_start_px = 
+        {
+            -half_sprite_width + sprite_screen_x,
+            -half_sprite_height + window->height / 2
+        };
+
+        if (draw_start_px.x < 0) draw_start_px.x = 0;
+        if (draw_start_px.y < 0) draw_start_px.y = 0;
+
+        Vec2i draw_end_px = 
+        {
+            half_sprite_width + sprite_screen_x,
+            half_sprite_height + window->height / 2
+        };
+
+        if (draw_end_px.x >= window->width) draw_end_px.x = window->width - 1;
+        if (draw_end_px.y >= window->height) draw_end_px.y = window->height - 1;
+
+        // Draw
+        int tex_width, tex_height;
+        TextureId tex_id = g_state->entities[i].texture_id;
+        getTextureDimensions(tex_id, &tex_width, &tex_height);
+        for (int y = draw_start_px.y; y < draw_end_px.x; y++)
+        {
+            // Avoid float
+            int d = y * 256 - window->height * 128 + sprite_screen_height * 128;
+            Vec2i tex_sample_px;
+            tex_sample_px.y = ((d * tex_height) / sprite_screen_height) / 256;
+
+            for (int x = draw_start_px.x; x < draw_end_px.x; x++)
+            {
+                tex_sample_px.x = (int)(256 * (x  - (-half_sprite_width + sprite_screen_x)) 
+                    * tex_width / sprite_screen_width) / 256;
+
+                if (sprite_transform.y <= 0 || x <= 0 || x >= window->width 
+                        || sprite_transform.y >= slices[x].perp_distance)
+                {
+                    continue;
+                }
+
+                // TODO fix
+                if (tex_sample_px.x >= tex_width || tex_sample_px.y >= tex_height
+                    || tex_sample_px.x < 0 || tex_sample_px.y < 0 
+                    || x >= window->width || y >= window->height 
+                    || x < 0 || y < 0)
+                {
+                    // SDL_Log("%i, %i", tex_sample_px.x, tex_sample_px.y);
+                    // SDL_Log("%i, %i", tex_width, tex_height);
+                    continue;
+                }
+
+                ARGB32 color = getTexturePixel(tex_id, tex_sample_px.x, tex_sample_px.y);
+                if (color & 0x00FFFFFF) putPixel(window, color, x, y);
+            }
+        }
+    }
 }

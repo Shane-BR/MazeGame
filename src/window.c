@@ -5,12 +5,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-static inline bool in_window(Window *window, int x, int y)
-{
-    return x >= 0 && x < window->width && y >= 0 && y < window->height;
-}
 
-Window *createWindow(int width, int height, const char* title)
+Window *newWindow(int width, int height, const char* title)
 {
     Window* window = malloc(sizeof(*window)); // TODO Arena
 

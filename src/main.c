@@ -1,12 +1,10 @@
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "game.h"
-#include "raycast.h"
+#include "render.h"
 #include "stb_image.h"
 #include "texture.h"
 #include "window.h"
-
-#include <Tracy/tracy/TracyC.h>
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
@@ -39,15 +37,16 @@ int main(void)
         return 1;
     }
 
-    window = createWindow(1280, 720, "Maze Game");
+    window = newWindow(1280, 720, "Maze Game");
     game_state = initGame(MAP_WIDTH, MAP_HEIGHT);
 
     stop = false;
     delta_time = 0;
 
-    createTexture("../res/textures/brick_gray_0.png", TEX_ID_WALL, SDL_PIXELFORMAT_ARGB8888);
-    createTexture("../res/textures/crystal_floor_0.png", TEX_ID_FLOOR, SDL_PIXELFORMAT_ARGB8888);
-    createTexture("../res/textures/sky1.png", TEX_ID_SKY, SDL_PIXELFORMAT_ARGB8888);
+    newTexture("../res/textures/brick_gray_0.png", TEX_ID_WALL, SDL_PIXELFORMAT_ARGB8888);
+    newTexture("../res/textures/crystal_floor_0.png", TEX_ID_FLOOR, SDL_PIXELFORMAT_ARGB8888);
+    newTexture("../res/textures/sky.png", TEX_ID_SKY, SDL_PIXELFORMAT_ARGB8888);
+    newTexture("../res/textures/faun.png", TEX_ID_FAUN, SDL_PIXELFORMAT_ARGB8888);
 
     bindings[SDL_SCANCODE_W] = ACTION_MOVE_FORWARD;
     bindings[SDL_SCANCODE_S] = ACTION_MOVE_BACKWARD;
@@ -71,7 +70,7 @@ int main(void)
 void render(void)
 {
 
-    run_raycaster(window, game_state);
+    draw_frame(window, game_state);
 
     updateWindow(window);
 }

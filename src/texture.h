@@ -11,6 +11,7 @@ enum
     TEX_ID_WALL,
     TEX_ID_FLOOR,
     TEX_ID_SKY,
+    TEX_ID_FAUN,
     TEX_ID_COUNT
 };
 
@@ -20,7 +21,7 @@ typedef struct
     ARGB32 *pixels;
 } Texture;
 
-Texture *createTexture(const char *filepath, TextureId id, int format);
+Texture *newTexture(const char *filepath, TextureId id, int format);
 void freeTextureTable(void);
 ARGB32 getTexturePixel(TextureId id, int x, int y);
 void getTextureDimensions(TextureId id, int *width, int *height);

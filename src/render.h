@@ -4,6 +4,6 @@
 #include "game.h"
 #include "window.h"
 
-void run_raycaster(Window *window, const GameState *g_state);
+void draw_frame(Window *window, const GameState *g_state);
 
 #endif

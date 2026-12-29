@@ -20,7 +20,7 @@ PRIVATE
     src/main.c
     src/window.c
     src/texture.c
-    src/raycast.c
+    src/render.c
     src/game.c
     src/map.c
     src/player.c

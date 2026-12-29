@@ -14,14 +14,14 @@ TextureTable table;
 
 static void freeTexture(TextureId id);
 
-Texture *createTexture(const char *filepath, TextureId id, int format)
+Texture *newTexture(const char *filepath, TextureId id, int format)
 {
     Texture *texture = malloc(sizeof(*texture)); // TODO Arena
 
     if (texture == NULL)
     {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 
-                    "createTexture: Failed to allocate memory for texture struct at %s", filepath);
+                    "%s: Failed to allocate memory for texture struct at %s", __func__, filepath);
         return NULL;
     }
 
@@ -30,7 +30,7 @@ Texture *createTexture(const char *filepath, TextureId id, int format)
 
     if (data == NULL)
     {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "createTexture: stb_image failed to load texture.");
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s: stb_image failed to load texture.", __func__);
         return NULL;
     }
 
@@ -39,7 +39,7 @@ Texture *createTexture(const char *filepath, TextureId id, int format)
     if (texture->pixels == NULL)
     {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 
-                    "createTexture: Failed to allocate memory for texture pixels %s", filepath);
+                    "%s: Failed to allocate memory for texture pixels %s", __func__, filepath);
         return NULL;
     }
 

@@ -13,7 +13,7 @@ typedef struct
     void *pixels;
 } Window;
 
-Window *createWindow(int width, int height, const char* title);
+Window *newWindow(int width, int height, const char* title);
 void freeWindow(Window* window);
 void resizeWindow(Window* window, int n_width, int n_height);
 void updateWindow(Window *window);

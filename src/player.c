@@ -6,13 +6,13 @@
 static void updatePlayerMovement(Player *player, float delta_time);
 
 // TODO some of these should be configurable
-Player *createPlayer(void)
+Player *newPlayer(void)
 {
     Player *player = malloc(sizeof(*player)); // TODO Arena
     if (player == NULL)
     {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 
-            "initGame: Failed to allocate memory for player.");
+            "%s: Failed to allocate memory for player.", __func__);
 
         return NULL;
     }

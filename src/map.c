@@ -11,7 +11,7 @@ Map *generateNewMap(int width, int height)
     if (map == NULL)
     {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 
-            "generateNewMap: Failed to allocate memory for game map.");
+            "%s: Failed to allocate memory for game map.", __func__);
 
         return NULL;
     }
@@ -24,7 +24,7 @@ Map *generateNewMap(int width, int height)
     if (map->tiles == NULL)
     {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 
-            "generateNewMap: Failed to allocate memory for map tiles array.");
+            "%s: Failed to allocate memory for map tiles array.", __func__);
 
         return NULL;
     }
@@ -84,8 +84,7 @@ static void generateMaze(Map *map, Vec2i from)
 
         for (int i = 0; i < dir_count; i++)
         {
-            Vec2i n = directions[i];
-            vec2i_add(tile_pos, directions[i], &n);
+            Vec2i n = vec2i_add(tile_pos, directions[i]);
 
             if (!inMapBounds(map, n))
                 continue;

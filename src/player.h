@@ -26,7 +26,7 @@ typedef struct
 }
 Player;
 
-Player *createPlayer(void);
+Player *newPlayer(void);
 Vec2f calcCameraPlane(const Player *player);
 float calcPlayerAngleRadians(const Player *player);
 float calcPlayerAngleDegrees(const Player *player);
