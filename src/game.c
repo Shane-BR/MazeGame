@@ -21,9 +21,9 @@ GameState *initGame(int map_w, int map_h)
     game_state->entities_count = 0;
 
     // TODO test
-    addEntity(game_state, (Vec2f){4, 4}, TEX_ID_FAUN);
-    addEntity(game_state, (Vec2f){5, 4}, TEX_ID_FAUN);
-    addEntity(game_state, (Vec2f){5, 5}, TEX_ID_FAUN);
+    addEntity(game_state, (Vec2f){4.5f, 4.5f}, TEX_ID_FAUN);
+    addEntity(game_state, (Vec2f){6.5f, 5.5f}, TEX_ID_FAUN);
+    addEntity(game_state, (Vec2f){5.5f, 5.5f}, TEX_ID_FAUN);
 
     return game_state;
 }

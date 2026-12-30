@@ -373,7 +373,8 @@ static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_pl
     for (int i = 0; i < g_state->entities_count; i++)
     {
         // Get projected transform of sprites
-        Vec2f sprite_pos_rel = vec2f_subtract(g_state->entities[i].position, player_pos);
+        Entity e = g_state->entities[entity_order[i]];
+        Vec2f sprite_pos_rel = vec2f_subtract(e.position, player_pos);
         float inv_det = 1.0f / 
             (cam_plane.x * player_dir.y - player_dir.x * cam_plane.y);
         
@@ -383,16 +384,18 @@ static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_pl
             inv_det * (-cam_plane.y * sprite_pos_rel.x + cam_plane.x * sprite_pos_rel.y)
         };
 
+        if (sprite_transform.y <= 0.1f)
+            continue;
+
         int sprite_screen_x = (int)((window->width / 2.0f) * (1 + sprite_transform.x / sprite_transform.y));
         int sprite_screen_width = abs((int)(window->height / sprite_transform.y));
         int sprite_screen_height = abs((int)(window->height / sprite_transform.y));
-        int half_sprite_width = sprite_screen_width / 2;
-        int half_sprite_height = sprite_screen_height / 2;
+        Vec2i sprite_origin = { sprite_screen_width / 2, sprite_screen_height / 2};
 
         Vec2i draw_start_px = 
         {
-            -half_sprite_width + sprite_screen_x,
-            -half_sprite_height + window->height / 2
+            -sprite_origin.x + sprite_screen_x,
+            -sprite_origin.y + window->height / 2
         };
 
         if (draw_start_px.x < 0) draw_start_px.x = 0;
@@ -400,8 +403,8 @@ static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_pl
 
         Vec2i draw_end_px = 
         {
-            half_sprite_width + sprite_screen_x,
-            half_sprite_height + window->height / 2
+            sprite_origin.x + sprite_screen_x,
+            sprite_origin.y + window->height / 2
         };
 
         if (draw_end_px.x >= window->width) draw_end_px.x = window->width - 1;
@@ -409,9 +412,9 @@ static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_pl
 
         // Draw
         int tex_width, tex_height;
-        TextureId tex_id = g_state->entities[i].texture_id;
+        TextureId tex_id = e.texture_id;
         getTextureDimensions(tex_id, &tex_width, &tex_height);
-        for (int y = draw_start_px.y; y < draw_end_px.x; y++)
+        for (int y = draw_start_px.y; y < draw_end_px.y; y++)
         {
             // Avoid float
             int d = y * 256 - window->height * 128 + sprite_screen_height * 128;
@@ -420,25 +423,11 @@ static void draw_entities(Window *window, const GameState *g_state, Vec2f cam_pl
 
             for (int x = draw_start_px.x; x < draw_end_px.x; x++)
             {
-                tex_sample_px.x = (int)(256 * (x  - (-half_sprite_width + sprite_screen_x)) 
+                if (x <= 0 || x >= window->width || sprite_transform.y >= slices[x].perp_distance)
+                    continue;
+
+                tex_sample_px.x = (int)(256 * (x  - (-sprite_origin.x + sprite_screen_x)) 
                     * tex_width / sprite_screen_width) / 256;
-
-                if (sprite_transform.y <= 0 || x <= 0 || x >= window->width 
-                        || sprite_transform.y >= slices[x].perp_distance)
-                {
-                    continue;
-                }
-
-                // TODO fix
-                if (tex_sample_px.x >= tex_width || tex_sample_px.y >= tex_height
-                    || tex_sample_px.x < 0 || tex_sample_px.y < 0 
-                    || x >= window->width || y >= window->height 
-                    || x < 0 || y < 0)
-                {
-                    // SDL_Log("%i, %i", tex_sample_px.x, tex_sample_px.y);
-                    // SDL_Log("%i, %i", tex_width, tex_height);
-                    continue;
-                }
 
                 ARGB32 color = getTexturePixel(tex_id, tex_sample_px.x, tex_sample_px.y);
                 if (color & 0x00FFFFFF) putPixel(window, color, x, y);
